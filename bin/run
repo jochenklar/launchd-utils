@@ -1,0 +1,9 @@
+#!/bin/bash
+LOG_PATH="$HOME/Library/Logs/$1"
+shift
+
+# create the log path
+mkdir -p "$LOG_PATH"
+
+# Run the command, tee stdout to file AND display, redirect stderr to its file
+"$@" > "$LOG_PATH/stdout.log" 2> "$LOG_PATH/stderr.log"

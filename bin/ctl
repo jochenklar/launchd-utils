@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+import argparse
+import subprocess
+import tomllib
+from pathlib import Path
+
+script_path = Path(__file__).parent / 'run'
+
+xml_template = '''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>{label}</string>
+
+    <key>UserName</key>
+    <string>{user}</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>{script}</string>
+        <string>{label}</string>
+        {arguments}
+    </array>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>{hour}</integer>
+        <key>Minute</key><integer>{minute}</integer>
+    </dict>
+
+    <key>WakeForSystem</key>
+    <true/>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin</string>
+    </dict>
+</dict>
+</plist>
+'''
+
+parser = argparse.ArgumentParser()
+parser.add_argument('command', choices=['plist', 'remove', 'bootstrap', 'bootout', 'kickstart', 'print'])
+parser.add_argument('-c', '--config', type=Path, default=Path('config.toml'))
+
+args = parser.parse_args()
+
+with args.config.open('rb') as f:
+    config = tomllib.load(f)
+
+for daemon in config['daemon']:
+    label = daemon['label']
+    user = daemon['user']
+    path = Path(f'/Library/LaunchAgents/{label}.plist')
+
+    if args.command == 'plist':
+        arguments = '\n        '.join([
+            f'<string>{arg}</string>'
+            for arg in daemon['cmd'].split()
+        ])
+
+        xml = xml_template.format(
+            label=label,
+            user=user,
+            script=script_path,
+            arguments=arguments,
+            hour=daemon.get('hour', 0),
+            minute=daemon.get('minute', 0),
+        )
+
+        path.write_text(xml)
+
+    elif args.command == 'remove':
+        path.unlink()
+
+    elif args.command == 'bootstrap':
+        subprocess.call(['launchctl', 'bootout', f'system/{label}'], stderr=subprocess.DEVNULL)
+        subprocess.call(['launchctl', 'bootstrap', 'system', str(path)])
+
+    else:
+        subprocess.call(['launchctl', args.command, f'system/{label}'])
