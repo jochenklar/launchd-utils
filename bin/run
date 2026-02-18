@@ -1,5 +1,5 @@
 #!/bin/bash
-LOG_PATH="$HOME/Library/Logs/$1"
+LOG_PATH="$HOME/Library/Logs/launchd/$1"
 shift
 
 # create the log path
