@@ -53,7 +53,7 @@ with args.config.open('rb') as f:
 for daemon in config['daemon']:
     label = daemon['label']
     user = daemon['user']
-    path = Path(f'/Library/LaunchAgents/{label}.plist')
+    path = Path(f'/Library/LaunchDaemons/{label}.plist')
 
     if args.command == 'plist':
         arguments = '\n        '.join([
